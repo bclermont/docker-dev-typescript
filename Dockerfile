@@ -13,8 +13,12 @@ FROM node:22-alpine
 # Re-declare ARG after FROM to make it available in this stage
 ARG TSSERVER_VERSION
 
-# Install pnpm globally
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Install pnpm and setup global bin directory
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable && \
+    corepack prepare pnpm@latest --activate && \
+    pnpm config set global-bin-dir /usr/local/bin
 
 # Install TypeScript and typescript-language-server globally
 RUN pnpm add -g typescript@${TSSERVER_VERSION} typescript-language-server
@@ -23,4 +27,6 @@ RUN pnpm add -g typescript@${TSSERVER_VERSION} typescript-language-server
 COPY --from=mcp-server /usr/local/bin/mcp-language-server /usr/local/bin/mcp-language-server
 
 # Set the entrypoint to run mcp-language-server with typescript-language-server
-ENTRYPOINT ["/usr/local/bin/mcp-language-server", "--lsp", "typescript-language-server", "--lsp-args", "--stdio", "--http", "--port", "81"]
+# The default command runs in HTTP mode on port 81
+# Args after '--' are passed to typescript-language-server
+CMD ["/usr/local/bin/mcp-language-server", "--lsp", "typescript-language-server", "--http", "--port", "81", "--", "--stdio"]
